@@ -1,0 +1,58 @@
+{
+  "users": [
+    {
+      "id": "ADM-001",
+      "name": "System Admin",
+      "email": "admin@test.com",
+      "password": "123456",
+      "role": "admin"
+    },
+    {
+      "id": "TCH-001",
+      "name": "Dr. Sharma",
+      "email": "teacher@test.com",
+      "password": "123",
+      "role": "teacher",
+      "subject": "Node.js Backend"
+    },
+    {
+      "id": "STU-001",
+      "name": "Aditya Shashi Kumar",
+      "email": "aditya@test.com",
+      "password": "1234567",
+      "role": "student",
+      "groupNo": "G1",
+      "year": "2026"
+    }
+  ],
+  "attendance": [
+    {
+      "id": 1772469809369,
+      "date": "2026-03-02",
+      "groupNo": "G1",
+      "subject": "Node.js Backend",
+      "records": [
+        {
+          "studentId": "STU-001",
+          "name": "Aditya Shashi Kumar",
+          "status": "Present"
+        }
+      ]
+    },
+    {
+      "id": 1772472405565,
+      "date": "2026-03-03",
+      "groupNo": "G1",
+      "subject": "Node.js Backend",
+      "records": [
+        {
+          "studentId": "STU-001",
+          "name": "Aditya Shashi Kumar",
+          "status": "Present"
+        }
+      ],
+      "createdAt": "2026-03-02T17:26:45.565Z",
+      "updatedAt": "2026-03-02T17:27:03.458Z"
+    }
+  ]
+}
