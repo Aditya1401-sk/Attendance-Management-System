@@ -7,6 +7,7 @@ const Login = ({ onLogin, darkMode, t }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [currentFeature, setCurrentFeature] = useState(0);
 
   const theme = t || { pageBg: '#f1f5f9', card: '#ffffff', border: '#e2e8f0', text: '#1e293b', muted: '#64748b', input: '#f8fafc' };
@@ -14,9 +15,20 @@ const Login = ({ onLogin, darkMode, t }) => {
   const features = [
     { icon: '📊', title: 'Smart Analytics', desc: 'Real-time attendance tracking with instant percentage calculations' },
     { icon: '🎓', title: 'Multi-Role Access', desc: 'Separate dashboards for Admin, Teachers and Students' },
-    { icon: '🔒', title: 'Secure & Reliable', desc: '256-bit encryption with 99.9% uptime guarantee' },
+    { icon: '🔒', title: 'Secure & Reliable', desc: 'JWT authentication with 99.9% uptime guarantee' },
     { icon: '📱', title: 'Always Available', desc: 'Access your data anytime from any device' },
   ];
+
+  useEffect(() => {
+    // Load Google Sign-In script
+    if (!window.google) {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+    }
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -31,11 +43,49 @@ const Login = ({ onLogin, darkMode, t }) => {
     setError('');
     try {
       const response = await axios.post('http://localhost:5000/api/login', { email, password });
-      if (response.data.success) onLogin(response.data.user);
+      if (response.data.success) {
+        // Store JWT token
+        localStorage.setItem('authToken', response.data.token);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+        onLogin(response.data.user);
+      }
     } catch (err) {
       setError(err.response?.data?.message || "Invalid credentials. Please try again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setGoogleLoading(true);
+    setError('');
+    try {
+      // Decode JWT credential
+      const base64Url = credentialResponse.credential.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(atob(base64).split('').map((c) => {
+        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      
+      const decodedToken = JSON.parse(jsonPayload);
+      
+      // Send to backend
+      const response = await axios.post('http://localhost:5000/api/google-login', {
+        googleId: decodedToken.sub,
+        email: decodedToken.email,
+        name: decodedToken.name,
+        picture: decodedToken.picture,
+      });
+
+      if (response.data.success) {
+        localStorage.setItem('authToken', response.data.token);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+        onLogin(response.data.user);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Google login failed. Please try again.');
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -190,6 +240,71 @@ const Login = ({ onLogin, darkMode, t }) => {
                 </span>
               ) : '🚀 Enter Dashboard'}
             </button>
+
+            {/* DIVIDER */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '24px 0 20px' }}>
+              <div style={{ flex: 1, height: '1px', background: theme.border }}></div>
+              <span style={{ fontSize: '12px', color: theme.muted, fontWeight: '600' }}>OR</span>
+              <div style={{ flex: 1, height: '1px', background: theme.border }}></div>
+            </div>
+
+            {/* GOOGLE LOGIN */}
+            <button
+              type="button"
+              disabled={googleLoading}
+              onClick={() => {
+                // Google Sign-In button click - handled by Google SDK
+                if (window.google) {
+                  window.google.accounts.id.initialize({
+                    client_id: 'YOUR_GOOGLE_CLIENT_ID', // Replace with your Google Client ID
+                    callback: handleGoogleSuccess,
+                    auto_select: false,
+                  });
+                  window.google.accounts.id.renderButton(
+                    document.getElementById('google-signin-btn'),
+                    { theme: 'outline', size: 'large', width: '100%' }
+                  );
+                }
+              }}
+              style={{
+                width: '100%',
+                padding: '15px',
+                background: googleLoading ? theme.border : '#fff',
+                color: googleLoading ? theme.muted : '#1f2937',
+                border: `1.5px solid ${theme.border}`,
+                borderRadius: '13px',
+                fontSize: '16px',
+                fontWeight: '800',
+                cursor: googleLoading ? 'not-allowed' : 'pointer',
+                transition: 'all 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '10px'
+              }}
+            >
+              {googleLoading ? (
+                <>
+                  <span style={{ width: '16px', height: '16px', border: '2px solid rgba(0,0,0,0.3)', borderTop: '2px solid #000', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }}></span>
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  🔐 Continue with Google
+                </>
+              )}
+            </button>
+
+            {/* Alternative: Inline Google Sign-In Button */}
+            <div
+              id="google-signin-btn"
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                width: '100%',
+                marginTop: '12px'
+              }}
+            ></div>
           </form>
 
           <div style={{ marginTop: '32px', paddingTop: '24px', borderTop: `1px solid ${theme.border}` }}>

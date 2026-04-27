@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const Sidebar = ({ role, setPage, activePage, setDashboardSearch, darkMode, toggleDarkMode, t }) => {
+const Sidebar = ({ role, setPage, activePage, setDashboardSearch, darkMode, toggleDarkMode, onLogout, t }) => {
   const [hoveredItem, setHoveredItem] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -201,7 +201,7 @@ const Sidebar = ({ role, setPage, activePage, setDashboardSearch, darkMode, togg
 
         {/* LOGOUT BUTTON */}
         <button
-          onClick={() => window.location.reload()}
+          onClick={onLogout}
           onMouseEnter={e => {
             e.currentTarget.style.background = 'rgba(239,68,68,0.15)';
             e.currentTarget.style.borderColor = 'rgba(239,68,68,0.3)';

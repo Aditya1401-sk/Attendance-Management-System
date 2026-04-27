@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import Sidebar from './component/Sidebar';
+import Home from './pages/Home';
 import AddUser from './pages/AddUser';
 import ManageUsers from './pages/ManageUsers';
 import MarkAttendance from './pages/MarkAttendance';
@@ -11,9 +12,33 @@ import PrivacySecurity from './pages/PrivacySecurity';
 
 function App() {
   const [user, setUser] = useState(null);
-  const [activePage, setActivePage] = useState('dashboard');
+  const [activePage, setActivePage] = useState('home');
   const [dashboardSearch, setDashboardSearch] = useState('');
   const [darkMode, setDarkMode] = useState(false);
+
+  // Initialize from localStorage on mount
+  useEffect(() => {
+    const savedToken = localStorage.getItem('authToken');
+    const savedUser = localStorage.getItem('user');
+    
+    if (savedToken && savedUser) {
+      try {
+        const userData = JSON.parse(savedUser);
+        setUser(userData);
+      } catch (err) {
+        console.error('Error parsing saved user:', err);
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('user');
+      }
+    }
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('user');
+    setUser(null);
+    setActivePage('home');
+  };
 
   const t = darkMode ? dark : light;
 
@@ -44,6 +69,7 @@ function App() {
         setDashboardSearch={setDashboardSearch}
         darkMode={darkMode}
         toggleDarkMode={() => setDarkMode(!darkMode)}
+        onLogout={handleLogout}
         t={t}
       />
       
@@ -61,6 +87,8 @@ function App() {
         msOverflowStyle: 'none',
       }}>
 
+        {activePage === 'home' && <Home user={user} onNavigate={setActivePage} darkMode={darkMode} t={t} />}
+        
         {activePage === 'dashboard' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
 

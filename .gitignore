@@ -1,0 +1,68 @@
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Production builds
+/build
+/dist
+/frontend/build
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+.env.example
+
+# Runtime data
+pids
+*.pid
+*.seed
+
+# Uploaded files
+backend/uploads/
+uploads/
+
+# Database
+*.db
+*.sqlite
+mongo-data/
+mongodb_data/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Testing
+coverage
+.nyc_output
+
+# Misc
+.cache
+dist
+temp
+
+# Firebase
+.firebaserc
+firebase-debug.log
+
+# Vercel
+.vercel

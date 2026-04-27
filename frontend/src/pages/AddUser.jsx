@@ -15,6 +15,8 @@ const AddUser = ({ t }) => {
   const [emailStatus, setEmailStatus] = useState('idle'); // 'idle' | 'checking' | 'taken' | 'available'
   const [emailMsg, setEmailMsg] = useState('');
   const [allUsers, setAllUsers] = useState([]);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
 
   const fetchIds = async () => {
     try {
@@ -30,6 +32,36 @@ const AddUser = ({ t }) => {
       setTotalUsers(usersRes.data.length);
       setAllUsers(usersRes.data);
     } catch (err) { console.error('Error fetching IDs'); }
+  };
+
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        setMsg('invalid_photo');
+        setTimeout(() => setMsg(''), 3000);
+        return;
+      }
+      // Validate file size (5MB max)
+      if (file.size > 5 * 1024 * 1024) {
+        setMsg('photo_too_large');
+        setTimeout(() => setMsg(''), 3000);
+        return;
+      }
+      setPhotoFile(file);
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setPhotoPreview(event.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const clearPhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
   };
 
   useEffect(() => { fetchIds(); }, []);
@@ -93,10 +125,38 @@ const AddUser = ({ t }) => {
 
     setLoading(true);
     try {
-      await axios.post('http://localhost:5000/api/add-user', { ...formData, ...extraData, role });
+      const token = localStorage.getItem('authToken');
+      const formDataToSubmit = new FormData();
+      
+      // Add form fields
+      formDataToSubmit.append('name', formData.name);
+      formDataToSubmit.append('email', formData.email);
+      formDataToSubmit.append('password', formData.password);
+      formDataToSubmit.append('role', role);
+      
+      // Add extra data
+      Object.keys(extraData).forEach(key => {
+        formDataToSubmit.append(key, extraData[key]);
+      });
+      
+      // Add photo if selected
+      if (photoFile) {
+        formDataToSubmit.append('photo', photoFile);
+      }
+
+      const config = {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      };
+
+      await axios.post('http://localhost:5000/api/add-user', formDataToSubmit, config);
       setMsg("success");
       setFormData({ name: '', email: '', password: '' });
       setExtraData({});
+      setPhotoFile(null);
+      setPhotoPreview(null);
       setEmailStatus('idle');
       setEmailMsg('');
       await fetchIds();
@@ -174,6 +234,16 @@ const AddUser = ({ t }) => {
           {msg === 'error' && (
             <div style={{ padding: '14px 18px', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: '12px', marginBottom: '24px', fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
               ❌ Error registering user. Please try again.
+            </div>
+          )}
+          {msg === 'invalid_photo' && (
+            <div style={{ padding: '14px 18px', background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '12px', marginBottom: '24px', fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              ⚠️ Please select a valid image file (PNG, JPG, GIF).
+            </div>
+          )}
+          {msg === 'photo_too_large' && (
+            <div style={{ padding: '14px 18px', background: '#fff7ed', border: '1px solid #fed7aa', color: '#c2410c', borderRadius: '12px', marginBottom: '24px', fontWeight: '700', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              ⚠️ Photo file is too large. Please keep it under 5MB.
             </div>
           )}
 
@@ -297,6 +367,78 @@ const AddUser = ({ t }) => {
                 placeholder="Enter secure password"
                 theme={theme}
               />
+            </div>
+
+            {/* PHOTO UPLOAD */}
+            <div>
+              <label style={labelStyle}>📸 Profile Photo (Optional)</label>
+              <div style={{ display: 'grid', gridTemplateColumns: photoPreview ? '1fr 1fr' : '1fr', gap: '16px' }}>
+                <div style={{
+                  padding: '32px 24px',
+                  background: theme.pageBg,
+                  border: `2px dashed ${theme.border}`,
+                  borderRadius: '14px',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                }}>
+                  <input
+                    type="file"
+                    id="photo-input"
+                    accept="image/*"
+                    onChange={handlePhotoChange}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="photo-input" style={{ cursor: 'pointer', display: 'block' }}>
+                    <div style={{ fontSize: '32px', marginBottom: '8px' }}>📷</div>
+                    <p style={{ fontSize: '14px', fontWeight: '700', color: theme.text, margin: '0 0 4px 0' }}>
+                      {photoFile ? 'Change Photo' : 'Click to Upload'}
+                    </p>
+                    <p style={{ fontSize: '12px', color: theme.muted, margin: 0 }}>
+                      or drag and drop (PNG, JPG, GIF up to 5MB)
+                    </p>
+                  </label>
+                </div>
+
+                {/* PHOTO PREVIEW */}
+                {photoPreview && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{
+                      width: '100%',
+                      height: '180px',
+                      borderRadius: '14px',
+                      overflow: 'hidden',
+                      border: `2px solid ${theme.border}`,
+                      background: theme.pageBg,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <img src={photoPreview} alt="Preview" style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover'
+                      }} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={clearPhoto}
+                      style={{
+                        padding: '10px',
+                        background: '#ef4444',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                        fontSize: '13px'
+                      }}
+                    >
+                      🗑️ Remove Photo
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* TEACHER FIELDS */}
